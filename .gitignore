@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env*
+!.env.example
+*.log
+*.pem
+*.key
+private/
+imports/
+.DS_Store
+.zcode/
+*.har
+storageState*.json
+playwright/.auth/
