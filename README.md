@@ -1,45 +1,60 @@
-# 拾问 · awsome-ai-study
+# 拾问文库
 
-把一次学习对话变成一节可以继续追问的短课。**源资料和对话是依据，课程是可以修订的学习结果。** 这是一个本地优先的中文 Web App，不是自动操作浏览器的代理。
+一个公开的学习文档分享站。访客无需登录即可阅读、按类别浏览、检索标题和正文；注册并验证邮箱后，可以发布 Markdown / TXT 笔记，或者用 MCP 上传。
 
-## 五分钟试用
+**站点：[xianshujun.github.io/awsome-ai-study](https://xianshujun.github.io/awsome-ai-study/)**
 
-需要 Node.js 22.12+ 和 npm。
+## 本地运行
+
+需要 Node.js 22.12+。
 
 ```sh
 npm ci
 npm run dev
+npm test
+npm run build
 ```
 
-在运行这两个服务的电脑上打开 **http://127.0.0.1:5173**。无需注册、无需模型密钥。请使用固定的协议、域名、端口和浏览器配置文件；换地址或浏览器看到的学习库可能不同。
+开发地址为 `http://127.0.0.1:5173/`，监听 `0.0.0.0` 方便可信局域网预览。没有 Supabase 配置时，站点只显示公开示例，不假装登录或上传成功。搜索和自动分类在浏览器运行；社区文档从共享公开库加载。内容增长后可将检索迁移到数据库索引。
 
-1. 点「继续学习」，比较截图与无障碍快照。读完标记完成，或直接看下一问。
-2. 点「导入材料」，粘贴笔记、既有对话，或选一个 TXT / Markdown 文件。**先看脱敏预览**，仍有不想保留的内容就返回编辑。
-3. 选一个已有问题作为补充目标，或者让应用按问题标题匹配。没有模型时只提取原文片段，明确标为「本地摘录」，不冒充 AI 总结。
-4. 在「课程更新」里对照旧课、采纳或丢弃建议。展开「资料与对话」中的材料，可继续修改并生成更新。刷新后，当前课程、已完成状态和待审建议会保留。
+## 启用邮箱账号和共享上传
 
-公开版本包含四节从零编写的练习，涵盖页面观察、Playwright 角色定位、浏览器连接与会话权限、操作结果验证。示例中的图书馆、便签和记录均为虚构，不附带真实聊天全文。
+1. 在 [Supabase Dashboard](https://supabase.com/dashboard) 创建并管理自己的项目。通过 SQL Editor 执行 `supabase/migrations/20261204000000_create_documents.sql`。该迁移允许任何人读取公开文档，只有登录用户能以自己的身份发布或删除自己的文档。
+2. 在 Authentication 启用 Email，并保留 Confirm email。把 Site URL 设为 `https://xianshujun.github.io/awsome-ai-study/`，将需要的本地测试地址（如 `http://127.0.0.1:5173/`）加入重定向允许列表。面向公众注册前需配置 [自定义 SMTP](https://supabase.com/docs/guides/auth/auth-smtp)，默认发信服务仅向项目团队地址投递。
+3. 设置 GitHub 仓库 **Settings → Secrets and variables → Actions → Variables** 中的 `VITE_SUPABASE_URL` 和 `VITE_SUPABASE_PUBLISHABLE_KEY`，然后重新运行 **Deploy document library** workflow。两项都会进入前端构建，只填项目 URL 和 publishable key（或旧版 anon key），绝不填 `service_role` 或 secret key。本地开发可复制 `.env.example` 为 `.env.local` 后填写同样的两项。
+4. 用测试邮箱实测注册 → 验证 → 登录 → 发布。另开无痕窗口验证公开直链与检索。启用公共注册前应配置合适的认证限流和发信策略，并监控公开内容与用量。
 
-## 可选：使用真实 AI
+网页发布默认公开，不是私有空间。上传前先脱敏并人工核对；删除不能撤回别人已保存的副本。自动过滤无法识别所有秘密，不要上传真实凭证或私有对话。浏览器和 MCP 使用同一套脱敏规则；直接调用公共数据库接口不属于该过滤流程，因此数据库权限不可替代内容审核。
 
-把 `.env.example` 复制为 `.env`，在自己的电脑上设置 `OPENAI_API_KEY`，可选设置支持 JSON 输出的 `OPENAI_MODEL`，重启 `npm run dev`。**不要把密钥写入源码、聊天或任何 `VITE_` 变量。**
+## MCP 上传
 
-- 导入时：默认本地摘录；勾选同意后，才把预览中的正文发送到 OpenAI，生成待审的短课建议。
-- 学习对话：围绕当前课程提问；可展开预览将发送的问题及上下文。每次发送均需确认。回答保存为学习对话并产生课程更新，不会静默覆盖课程。
-- Node 接口只监听本机 `127.0.0.1:8787`，只请求固定的 OpenAI HTTPS 地址。接口不可用、未配置或上游出错时不会伪造模型回答。模型服务可能按其自身政策留存请求，也可能产生费用。
+先在文库注册并完成邮箱验证。创建本机的 `.env.mcp`（已忽略，不要提交；请限制文件读取权限），只放普通用户凭据：
 
-## 隐私边界
-
-- 原始粘贴只在编辑阶段临时使用；应用预览、保存和发往模型的内容都经过规则过滤。常见 token、认证头、Cookie、私钥、带账号口令的 URL、邮箱和手机号等会被遮盖；请求与回答正文不记服务器日志。
-- **规则不能可靠识别所有秘密、单独出现的陌生密钥或可组合识别个人的信息。** 请用虚构数据做练习，人工核对预览，不要导入真正的凭证。已经泄露的真实凭证应去签发方轮换，仅替换为占位符不能撤销泄露。
-- 学习库使用浏览器 `localStorage`，没有账号、云同步、遥测或静态资源 CDN。它不是加密保险箱，也不是备份。清除该站点数据会删除学习库；不要在共享配置文件中保存敏感笔记。
-- 不要把开发服务器公开到网络；本机接口的来源检查不等于用户身份认证。GitHub 仓库发布的是程序和虚构示例，不是个人学习库，也不代表已部署公网服务。
-
-## 开发与验证
-
-```sh
-npm test        # 离线：脱敏、模拟模型输入/输出、课程变更与存储
-npm run build   # 构建 dist/，不包含 Node 模型接口
+```dotenv
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_PUBLISHABLE_KEY=
+SUPABASE_EMAIL=
+SUPABASE_PASSWORD=
+# 可选：更换返回的文档链接前缀
+# SITE_URL=https://xianshujun.github.io/awsome-ai-study/
 ```
 
-`src/content/` 为公开课程；`src/library.js` 管理材料、修订和进度；`shared/redact.js` 是前后端共用的过滤器；`server/index.js` 是本地模型接口。浏览器界面不执行导入材料中的 HTML、脚本或命令。
+在支持 stdio 的 MCP 客户端中添加：
+
+```json
+{
+  "mcpServers": {
+    "study-library": {
+      "command": "node",
+      "args": ["--env-file=/绝对路径/awsome-ai-study/.env.mcp", "/绝对路径/awsome-ai-study/mcp/index.js"]
+    }
+  }
+}
+```
+
+- `preview_document({title, markdown})` 返回脱敏正文、分类及 5 分钟有效的 `confirmationId`，这一步不联网。
+- 人工确认可以公开后才调用 `publish_document({confirmationId, confirm: true})`。它用普通账号写入同一个公开库，并返回可分享链接。不支持上传任意本地文件路径，也不接受工具参数传入密码。
+
+## 部署与验证
+
+GitHub Pages 使用 `.github/workflows/pages.yml` 在 `main` 提交后构建部署。`npm test` 验证离线数据、脱敏、文档渲染、分类检索和模拟 MCP 请求；数据库迁移的角色测试见 `supabase/tests/documents.sql`，可在已应用迁移的本地 Supabase 实例运行 `psql -X "$LOCAL_DB_URL" -f supabase/tests/documents.sql`。

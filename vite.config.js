@@ -1,10 +1,10 @@
 import { defineConfig } from "vite";
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  base: command === "build" ? "/awsome-ai-study/" : "/",
   server: {
-    host: "127.0.0.1",
+    host: "0.0.0.0",
     port: 5173,
     strictPort: true,
-    proxy: { "/api": "http://127.0.0.1:8787" },
   },
-});
+}));
